@@ -23,6 +23,29 @@ func TestParseLeadingInt(t *testing.T) {
 	}
 }
 
+func TestParseLeadingFloat(t *testing.T) {
+	tests := []struct {
+		in   string
+		want float64
+		ok   bool
+	}{
+		{"289.5px", 289.5, true},
+		{"33.333333333333336%", 33.333333333333336, true},
+		{" -2.5", -2.5, true},
+		{".5%", 0.5, true},
+		{"5.%", 5, true},
+		{"40", 40, true},
+		{"%", 0, false},
+		{".", 0, false},
+		{"", 0, false},
+	}
+	for _, tt := range tests {
+		if got, ok := ParseLeadingFloat(tt.in); got != tt.want || ok != tt.ok {
+			t.Errorf("ParseLeadingFloat(%q) = %v, %v; want %v, %v", tt.in, got, ok, tt.want, tt.ok)
+		}
+	}
+}
+
 func TestShorthandValue(t *testing.T) {
 	tests := []struct {
 		value, direction string
