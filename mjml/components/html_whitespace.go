@@ -36,6 +36,9 @@ type fragmentPart struct {
 	name  string // tag name as written
 	s     string
 	unary bool
+	// back is the index trimTrailingWhitespace moves to from this part when
+	// it would pass over it; see whitespaceCollapser.opaqueAt.
+	back int
 }
 
 // collapseHTMLWhitespace collapses the whitespace of an HTML fragment the way
@@ -60,7 +63,7 @@ func collapseHTMLWhitespace(fragment string) string {
 			c.end(part)
 			prevTag = "/" + strings.ToLower(part.name)
 		case partOther:
-			c.buf = append(c.buf, part)
+			c.push(part)
 			prevTag = ""
 		case partRawText:
 			c.rawChars(part.s)
@@ -176,7 +179,8 @@ func htmlTagName(s string, i int) (name string, closing bool) {
 }
 
 // htmlTagEnd returns the index just past the '>' ending the tag at s[i] and
-// whether it closes itself. A quote opens a value only right after '='.
+// whether it closes itself, or -1 when s[i] does not start a tag. A quote
+// opens a value only right after '='.
 func htmlTagEnd(s string, i int) (end int, selfClosing bool) {
 	afterEquals := false
 	for j := i + 1; j < len(s); j++ {
@@ -193,6 +197,11 @@ func htmlTagEnd(s string, i int) (end int, selfClosing bool) {
 		case '=':
 			afterEquals = true
 		case ' ', '\t', '\r', '\n', '\f':
+		case '<':
+			// An attribute cannot hold '<' outside quotes, so this is text,
+			// as html-minifier's parser takes it. Stopping here also keeps
+			// a run of unclosed '<' from rescanning to the end each time.
+			return -1, false
 		case '>':
 			return j + 1, s[j-1] == '/'
 		default:
@@ -241,7 +250,7 @@ func (c *whitespaceCollapser) start(tag fragmentPart) {
 			c.noCollapse = append(c.noCollapse, tag.name)
 		}
 	}
-	c.buf = append(c.buf, tag)
+	c.push(tag)
 }
 
 func (c *whitespaceCollapser) end(tag fragmentPart) {
@@ -260,7 +269,7 @@ func (c *whitespaceCollapser) end(tag fragmentPart) {
 		c.currentTag = ""
 		empty = !c.hasChars
 	}
-	c.buf = append(c.buf, tag)
+	c.push(tag)
 	if _, ok := minifierInlineTags[tag.name]; !ok {
 		c.lastChar = 0
 	} else if empty {
@@ -320,7 +329,12 @@ func (c *whitespaceCollapser) addChars(text string) {
 		c.lastChar = r
 		c.hasChars = true
 	}
-	c.buf = append(c.buf, fragmentPart{kind: partText, s: text})
+	c.push(fragmentPart{kind: partText, s: text})
+}
+
+func (c *whitespaceCollapser) push(part fragmentPart) {
+	part.back = len(c.buf) - 1
+	c.buf = append(c.buf, part)
 }
 
 func (c *whitespaceCollapser) squashTrailingWhitespace(nextTag string) {
@@ -336,19 +350,48 @@ func (c *whitespaceCollapser) squashTrailingWhitespace(nextTag string) {
 // trimTrailingWhitespace trims the text before a tag, looking back past end
 // tags, as html-minifier's function of the same name does.
 func (c *whitespaceCollapser) trimTrailingWhitespace(i int, nextTag string) {
-	for endTag := ""; i >= 0 && endTag != "pre" && endTag != "textarea"; i-- {
+	for i = c.opaqueAt(i); i >= 0; i = c.opaqueAt(i - 1) {
 		part := &c.buf[i]
 		if part.kind == partEndTag {
-			endTag = part.name
-			continue
+			return // a pre or textarea end tag, which the minifier stops after
 		}
 		if (part.kind != partText && part.kind != partRawText) || strings.HasSuffix(part.s, ">") {
-			break
+			return
 		}
 		if part.s = collapseWhitespaceSmart(part.s, "", nextTag); part.s != "" {
-			break
+			return
 		}
 	}
+}
+
+// passedOver reports whether trimTrailingWhitespace looks past the part
+// without changing it or stopping: an end tag other than pre or textarea, or
+// a text that is already empty. A part never stops being passed over.
+func (c *whitespaceCollapser) passedOver(i int) bool {
+	switch part := &c.buf[i]; part.kind {
+	case partEndTag:
+		return part.name != "pre" && part.name != "textarea"
+	case partText, partRawText:
+		return part.s == ""
+	}
+	return false
+}
+
+// opaqueAt returns the last index at or before i that trimTrailingWhitespace
+// cannot pass over, or -1. Runs of passed-over parts are skipped through the
+// back links, which are shortened as they are followed, so that long runs of
+// end tags are not walked again for every tag.
+func (c *whitespaceCollapser) opaqueAt(i int) int {
+	j := i
+	for j >= 0 && c.passedOver(j) {
+		j = c.buf[j].back
+	}
+	for i > j {
+		next := c.buf[i].back
+		c.buf[i].back = j
+		i = next
+	}
+	return j
 }
 
 func collapseWhitespaceSmart(s, prevTag, nextTag string) string {
