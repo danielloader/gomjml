@@ -34,10 +34,18 @@ func countParses(t *testing.T) *atomic.Int32 {
 // entries mid-test.
 func pinDefaultTTL(t *testing.T) {
 	t.Helper()
+	setDefaultTTL(t, time.Hour)
+}
+
+// setDefaultTTL sets the package-wide cache's TTL for the rest of the test.
+// It writes under configMu because a cleanup goroutine started by this or an
+// earlier test may still be reading the TTL.
+func setDefaultTTL(t *testing.T, d time.Duration) {
+	t.Helper()
 	c := defaultASTCache
 	c.configMu.Lock()
 	orig := c.ttl
-	c.ttl = time.Hour
+	c.ttl = d
 	c.configMu.Unlock()
 	t.Cleanup(func() {
 		c.configMu.Lock()

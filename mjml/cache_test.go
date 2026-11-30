@@ -89,9 +89,7 @@ func TestCacheExpiration(t *testing.T) {
 	resetASTCache()
 	defer resetASTCache()
 
-	origTTL := defaultASTCache.ttl
-	defaultASTCache.ttl = 50 * time.Millisecond
-	defer func() { defaultASTCache.ttl = origTTL }()
+	setDefaultTTL(t, 50*time.Millisecond)
 
 	var calls int32
 	origParse := ParseMJML
@@ -107,7 +105,7 @@ func TestCacheExpiration(t *testing.T) {
 	if err != nil {
 		t.Fatalf("render1: %v", err)
 	}
-	time.Sleep(defaultASTCache.ttl + 10*time.Millisecond)
+	time.Sleep(50*time.Millisecond + 10*time.Millisecond)
 	r2, err := RenderWithAST(tpl, WithCache())
 	if err != nil {
 		t.Fatalf("render2: %v", err)
@@ -125,9 +123,7 @@ func TestCacheHitDoesNotExtendExpiration(t *testing.T) {
 	resetASTCache()
 	defer resetASTCache()
 
-	origTTL := defaultASTCache.ttl
-	defaultASTCache.ttl = 100 * time.Millisecond
-	defer func() { defaultASTCache.ttl = origTTL }()
+	setDefaultTTL(t, 100*time.Millisecond)
 
 	var calls int32
 	origParse := ParseMJML
