@@ -428,7 +428,7 @@ The *MJML reference* workflow reruns the generator and fails when the committed 
 
 | source | cases | where from | reference output |
 |---|---:|---|---|
-| `testdata` | 209 | the fixtures above | committed goldens |
+| `testdata` | 211 | the fixtures above | committed goldens |
 | `mrml` | 11 | MRML's compare fixtures (MIT) not already in `testdata`, in `mjml/testdata/differential/mrml` | committed goldens |
 | `email-templates` | 25 | [mjmlio/email-templates](https://github.com/mjmlio/email-templates) at a pinned commit; it states no licence, so it is fetched, not committed | digests |
 | `generated` | 1,652 | every component × attribute × representative value from `allowed-css-attributes.json`, the same through `mj-attributes` and `mj-class`, layout nesting, and content cases | digests |
@@ -436,7 +436,7 @@ The *MJML reference* workflow reruns the generator and fails when the committed 
 
 `testdata/differential/<source>.json` records, for every case, a hash of its input, digests of MJML's and gomjml's output and the defect clusters the case shows. `known-clusters.json` names each cluster, its reason and the difference signatures it covers. A signature is `<component> <kind> <target>`, such as `mj-navbar style-missing td{padding-top}`, with the values left out, so that one defect has one signature wherever it shows up.
 
-Without Node, `go test ./mjml` checks the committed goldens with the full comparison and the other sources by digest: it fails when a case shows a difference no cluster covers, stops showing a recorded one, or when gomjml's output for a digest-only case is no longer the one that was compared with MJML. To compare everything with MJML again, which needs Node.js, npm and git:
+Without Node, `go test ./mjml` checks the committed goldens with the full comparison and the other sources by digest (email-templates only once the script below has fetched it; until then it is skipped): it fails when a case shows a difference no cluster covers, stops showing a recorded one, or when gomjml's output for a digest-only case is no longer the one that was compared with MJML. To compare everything with MJML again, which needs Node.js, npm and git:
 
 ```bash
 scripts/differential.sh            # fail on any change from the records
