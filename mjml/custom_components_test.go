@@ -456,3 +456,31 @@ func TestCustomComponentZeroValueRegistry(t *testing.T) {
 		t.Fatal("a zero-value Registry should expand its tags")
 	}
 }
+
+func TestCustomComponentRegisterCopiesDef(t *testing.T) {
+	reg := custom.NewRegistry()
+	attrs := []string{"tone"}
+	defaults := map[string]string{"tone": "calm"}
+	mustRegister(t, reg, "mj-note", custom.Def{
+		Expand:     func(custom.Call) ([]*custom.Node, error) { return custom.Parse(`<mj-text>n</mj-text>`) },
+		Attributes: attrs,
+		Defaults:   defaults,
+	})
+	attrs[0] = "changed"
+	defaults["tone"] = "changed"
+
+	def, ok := reg.Lookup("mj-note")
+	if !ok {
+		t.Fatal("mj-note not registered")
+	}
+	if def.Attributes[0] != "tone" || def.Defaults["tone"] != "calm" {
+		t.Fatalf("Register kept the caller's slice or map: %v %v", def.Attributes, def.Defaults)
+	}
+
+	mustRegister(t, reg, "mj-open", custom.Def{
+		Expand: func(custom.Call) ([]*custom.Node, error) { return nil, nil },
+	})
+	if def, _ := reg.Lookup("mj-open"); def.Attributes != nil {
+		t.Fatal("nil Attributes must stay nil so the tag accepts every attribute")
+	}
+}

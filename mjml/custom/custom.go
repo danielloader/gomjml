@@ -102,6 +102,10 @@ func (r *Registry) Register(tag string, def Def) error {
 	if r.defs == nil {
 		r.defs = make(map[string]Def)
 	}
+	// Copy the slice and map so a caller changing them after Register cannot
+	// race with renders reading the definition.
+	def.Attributes = slices.Clone(def.Attributes)
+	def.Defaults = maps.Clone(def.Defaults)
 	r.defs[tag] = def
 	return nil
 }
