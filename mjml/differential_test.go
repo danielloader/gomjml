@@ -16,10 +16,13 @@ import (
 	"runtime"
 	"runtime/debug"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/PuerkitoBio/goquery"
 )
 
 // TestDifferential compares gomjml with MJML 4.16.1 over the differential corpus with
@@ -208,9 +211,52 @@ func inputHash(c diffCase) string {
 	return hex.EncodeToString(sum[:6])
 }
 
-// outputDigest identifies an output the way the comparison sees it, after normalisation.
+// outputDigest identifies an output the way the comparison sees it, after normalisation. Each
+// line keeps its position, because digestLines ignores line order and the comparison does not:
+// two outputs whose siblings swap places must not share a digest.
 func outputDigest(html string) string {
-	return digestLines(canonicalLines(normalizeForComparison(html)))
+	normalized := normalizeForComparison(html)
+	lines := append(canonicalLines(normalized), declarationOrderLines(normalized)...)
+	for i, line := range lines {
+		lines[i] = strconv.Itoa(i) + " " + line
+	}
+	return digestLines(lines)
+}
+
+// declarationOrderLines lists, for each inline style where one declaration can override another
+// (a property declared twice, or a shorthand with one of its longhands), those declarations in
+// order. canonicalLines sorts styles into a map, so without these lines two outputs that
+// checkStyleDeclarationConflicts tells apart would share a digest.
+func declarationOrderLines(document string) []string {
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(document))
+	if err != nil {
+		return nil
+	}
+	var lines []string
+	doc.Find("[style]").Each(func(i int, element *goquery.Selection) {
+		style, _ := element.Attr("style")
+		var names, declarations []string
+		for declaration := range strings.SplitSeq(style, ";") {
+			if property, value, found := strings.Cut(declaration, ":"); found {
+				property = strings.TrimSpace(property)
+				names = append(names, property)
+				declarations = append(declarations, property+":"+strings.TrimSpace(value))
+			}
+		}
+		var overriding []string
+		for j, name := range names {
+			for k, other := range names {
+				if j != k && (name == other || resetsLonghand(name, other) || resetsLonghand(other, name)) {
+					overriding = append(overriding, declarations[j])
+					break
+				}
+			}
+		}
+		if len(overriding) > 0 {
+			lines = append(lines, fmt.Sprintf("style order %d %s: %s", i, goquery.NodeName(element), strings.Join(overriding, "; ")))
+		}
+	})
+	return lines
 }
 
 func referenceDigest(r reference) string {
