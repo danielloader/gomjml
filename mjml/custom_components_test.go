@@ -445,3 +445,14 @@ func TestCustomComponentRejectsTextOutsideAnElement(t *testing.T) {
 		t.Fatalf("got %v", err)
 	}
 }
+
+func TestCustomComponentZeroValueRegistry(t *testing.T) {
+	var reg custom.Registry
+	mustRegister(t, &reg, "mj-note", custom.Def{
+		Expand: func(custom.Call) ([]*custom.Node, error) { return custom.Parse(`<mj-text>n</mj-text>`) },
+	})
+	got := mustRender(t, inColumn(`<mj-note />`), WithComponents(&reg))
+	if want := mustRender(t, inColumn(`<mj-text>n</mj-text>`)); got != want {
+		t.Fatal("a zero-value Registry should expand its tags")
+	}
+}

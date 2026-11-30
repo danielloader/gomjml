@@ -58,7 +58,7 @@ type Def struct {
 }
 
 // Registry holds custom tag definitions. It is safe for concurrent use,
-// including Register during renders.
+// including Register during renders. The zero value is an empty Registry.
 type Registry struct {
 	mu   sync.RWMutex
 	defs map[string]Def
@@ -98,6 +98,9 @@ func (r *Registry) Register(tag string, def Def) error {
 	defer r.mu.Unlock()
 	if _, dup := r.defs[tag]; dup {
 		return fmt.Errorf("custom component <%s>: already registered", tag)
+	}
+	if r.defs == nil {
+		r.defs = make(map[string]Def)
 	}
 	r.defs[tag] = def
 	return nil
