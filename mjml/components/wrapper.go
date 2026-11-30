@@ -51,8 +51,8 @@ func (c *MJWrapperComponent) getAttribute(name string) string {
 // getEffectiveWidth is the width the wrapper gives its sections: MJML's box,
 // what its horizontal paddings and borders leave of its container.
 func (c *MJWrapperComponent) getEffectiveWidth() int {
-	paddings, borders, _ := c.BoxWidths(c)
-	return c.GetEffectiveWidth() - paddings - borders
+	_, _, box := c.BoxWidths(c)
+	return box
 }
 
 // getChildAlign returns the align attribute for a section child if specified.
