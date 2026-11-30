@@ -202,7 +202,6 @@ out, err := mjml.Render(`<mjml><mj-body><mj-section><mj-column>
 ```
 
 - Build nodes that carry data with `custom.Element` and `custom.Text`: text is escaped and never parsed, so it cannot become markup. `custom.Parse` is for trusted MJML only; the parser decodes entities such as `&lt;` first, so escaping a value before interpolating it does not make it safe. Attribute values are written into the HTML unescaped, so keep untrusted data in text.
-
 - `c.Attrs` resolves the tag's attributes as MJML does: the element, `mj-class`, `mj-attributes` for the tag, then `Defaults`.
 - Attributes outside `Attributes` and `Defaults` are reported like invalid attributes on built-in tags, at the custom tag's line; `WithAllowedAttributes` applies to them too.
 - A container tag places `c.Node.Children` in its result; `c.Parent` tells the expansion where the tag sits. Custom tags inside the result expand too.

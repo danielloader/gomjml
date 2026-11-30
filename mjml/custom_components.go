@@ -152,8 +152,8 @@ func (x *expander) expand(n *MJMLNode, parentTag string, depth int) ([]*MJMLNode
 	return out, nil
 }
 
-// describe names a custom tag for an error. The parser records a line only
-// for elements with attributes.
+// describe names a custom tag for an error, with its line when it has one;
+// a hand-built AST passed to RenderFromAST may carry no lines.
 func describe(n *MJMLNode) string {
 	if line := n.LineNumber; line > 0 {
 		return fmt.Sprintf("line %d: <%s>", line, n.GetTagName())
