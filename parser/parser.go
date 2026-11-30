@@ -844,21 +844,6 @@ func parseNode(decoder *xml.Decoder, start xml.StartElement, lookup *lineLookup,
 		MixedContent: make([]MixedContentPart, 0),
 	}
 
-	// If this is called with empty start element, get the first element
-	if start.Name.Local == "" {
-		tok, err := decoder.Token()
-		if err != nil {
-			return nil, err
-		}
-		if se, ok := tok.(xml.StartElement); ok {
-			node.XMLName = se.Name
-			node.Attrs = se.Attr
-			startOffset = decoder.InputOffset()
-		} else {
-			return nil, fmt.Errorf("expected start element")
-		}
-	}
-
 	if lookup != nil && len(node.Attrs) > 0 {
 		node.LineNumber = lookup.Line(startOffset)
 	}
