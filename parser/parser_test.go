@@ -1043,3 +1043,16 @@ func TestParseMJMLLineNumbersCountStrippedComments(t *testing.T) {
 		t.Errorf("mj-section line = %d, want 5", got)
 	}
 }
+
+func TestParseMJMLFragmentLineNumbersIgnoreStrippedComments(t *testing.T) {
+	// The <mjml-logo> makes the comment look like one before a root, so it is
+	// stripped from inside the fragment.
+	input := "<mj-section css-class=\"a\">\n<!-- b\nc -->\n<mj-raw><mjml-logo/></mj-raw></mj-section>"
+	node, err := ParseMJML(input)
+	if err != nil {
+		t.Fatalf("ParseMJML() error = %v", err)
+	}
+	if got := node.GetLineNumber(); got != 1 {
+		t.Errorf("mj-section line = %d, want 1", got)
+	}
+}

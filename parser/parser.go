@@ -164,12 +164,16 @@ func ParseMJML(mjmlContent string) (*MJMLNode, error) {
 
 	contentBytes := []byte(processedContent)
 	lookup := newLineLookup(contentBytes)
-	lookup.lineShift = lineShift
 
 	decoder := xml.NewDecoder(bytes.NewReader(contentBytes))
 	start, err := rootStart(decoder, mjmlContent)
 	if err != nil {
 		return nil, fmt.Errorf("failed to parse MJML: %w", err)
+	}
+	// The stripped lines all precede an <mjml> root. In a fragment they may
+	// come from inside it, where shifting every line would be wrong.
+	if start.Name.Local == "mjml" {
+		lookup.lineShift = lineShift
 	}
 	root, err := parseNode(decoder, start, lookup, decoder.InputOffset(), contentBytes)
 	if err != nil {
