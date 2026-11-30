@@ -193,19 +193,9 @@ func (bc *BaseComponent) GetAttributeWithDefault(comp Component, name string) st
 // effects. It exists so rendering and a future render-metadata pass can share
 // the exact same resolution logic.
 func (bc *BaseComponent) ResolveAttribute(comp Component, name string) string {
-	// 1. Check element attributes first
-	if value, exists := bc.Attrs[name]; exists && value != "" {
+	// 1-3. Element attributes, mj-class definitions, global attributes
+	if value := bc.ExplicitAttribute(comp, name); value != "" {
 		return value
-	}
-
-	// 2. Check mj-class definitions
-	if classValue := bc.getClassAttribute(name); classValue != "" {
-		return classValue
-	}
-
-	// 3. Check global attributes if available (we'll get this via external function)
-	if globalValue := bc.getGlobalAttribute(comp.GetTagName(), name); globalValue != "" {
-		return normalizeAttributeValue(name, globalValue)
 	}
 
 	// 4. Check component defaults via interface method (properly calls overridden method)
