@@ -369,3 +369,24 @@ func TestASTCacheCloseDuringParseKeepsNothing(t *testing.T) {
 		t.Fatalf("expected a parse finishing after Close to leave nothing, got %d entries", n)
 	}
 }
+
+func TestWithASTCacheTakesPrecedenceOverWithCache(t *testing.T) {
+	resetASTCache()
+	t.Cleanup(resetASTCache)
+	tests := map[string]func(c *ASTCache) []RenderOption{
+		"WithCache first": func(c *ASTCache) []RenderOption { return []RenderOption{WithCache(), WithASTCache(c)} },
+		"WithCache last":  func(c *ASTCache) []RenderOption { return []RenderOption{WithASTCache(c), WithCache()} },
+	}
+	for name, opts := range tests {
+		t.Run(name, func(t *testing.T) {
+			c := newTestASTCache(t)
+			mustRenderAST(t, scopedCacheTpl, opts(c)...)
+			if c.Len() != 1 {
+				t.Fatalf("expected the render to use the given cache, got %d entries", c.Len())
+			}
+			if n := defaultASTCache.Len(); n != 0 {
+				t.Fatalf("expected the default cache untouched, got %d entries", n)
+			}
+		})
+	}
+}

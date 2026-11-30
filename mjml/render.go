@@ -70,6 +70,21 @@ func WithCache() RenderOption {
 	}
 }
 
+// WithASTCache enables AST caching in c instead of the package-wide cache
+// that WithCache uses. It takes precedence over WithCache in either order.
+// A nil c is equivalent to WithCache.
+func WithASTCache(c *ASTCache) RenderOption {
+	return func(opts *RenderOpts) {
+		opts.UseCache = true
+		if c == nil {
+			// Storing a nil *ASTCache would make the interface field non-nil.
+			opts.ASTCache = nil
+			return
+		}
+		opts.ASTCache = c
+	}
+}
+
 // maxOutputSize caps the HTML one render may produce. Mail clients clip mail
 // well before this size, so a larger output means a template that repeats an
 // attribute value on every element rather than an email.
@@ -97,21 +112,6 @@ func (w *cappedWriter) Grow(n int) {
 
 func (w *cappedWriter) String() string {
 	return w.buf.String()
-}
-
-// WithASTCache enables AST caching in c instead of the package-wide cache
-// that WithCache uses. It takes precedence over WithCache in either order.
-// A nil c is equivalent to WithCache.
-func WithASTCache(c *ASTCache) RenderOption {
-	return func(opts *RenderOpts) {
-		opts.UseCache = true
-		if c == nil {
-			// Storing a nil *ASTCache would make the interface field non-nil.
-			opts.ASTCache = nil
-			return
-		}
-		opts.ASTCache = c
-	}
 }
 
 // RenderResult contains both the rendered HTML and the MJML AST
