@@ -931,6 +931,11 @@ func TestParseMJMLRejectsContentOutsideRoot(t *testing.T) {
 			wantErr: "expected <mjml> root, found <mj-text> at line 4",
 		},
 		{
+			name:    "unclosed element before root",
+			input:   "\n<br>\n" + rootTestBody,
+			wantErr: "expected <mjml> root, found <br> at line 2: ",
+		},
+		{
 			name:    "element after root",
 			input:   rootTestBody + "\n<mj-text>after</mj-text>",
 			wantErr: "unexpected <mj-text> after </mjml> at line 6",

@@ -177,6 +177,12 @@ func ParseMJML(mjmlContent string) (*MJMLNode, error) {
 	}
 	root, err := parseNode(decoder, start, lookup, decoder.InputOffset(), contentBytes)
 	if err != nil {
+		// An unclosed stray element such as <br> swallows the <mjml> document
+		// and fails at EOF; name the stray element rather than only that.
+		if start.Name.Local != "mjml" && hasMJMLStartTag(mjmlContent) {
+			return nil, fmt.Errorf("failed to parse MJML: expected <mjml> root, found <%s> at line %d: %w",
+				start.Name.Local, strayLine(mjmlContent), err)
+		}
 		return nil, fmt.Errorf("failed to parse MJML: %w", err)
 	}
 	if err := checkAfterRoot(decoder, root, lookup, mjmlContent); err != nil {
@@ -250,6 +256,25 @@ func strayLine(content string) int {
 			if text := bytes.TrimLeft(t, " \t\r\n"); len(text) > 0 {
 				return line + bytes.Count(t[:len(t)-len(text)], []byte("\n"))
 			}
+		}
+	}
+}
+
+// hasMJMLStartTag reports whether content contains an <mjml> start tag, not
+// just a tag such as <mjml-logo> that begins with it.
+func hasMJMLStartTag(content string) bool {
+	for {
+		i := strings.Index(content, "<mjml")
+		if i < 0 {
+			return false
+		}
+		content = content[i+len("<mjml"):]
+		if content == "" {
+			return false
+		}
+		switch content[0] {
+		case '>', '/', ' ', '\t', '\r', '\n':
+			return true
 		}
 	}
 }
