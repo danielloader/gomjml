@@ -46,3 +46,21 @@ func TestWrapperFollowsBodyWidth(t *testing.T) {
 		}
 	}
 }
+
+// MJML 4.16.1 keeps a 0px body width on the wrapper's Outlook table and
+// max-width, rather than the default 600px.
+func TestWrapperKeepsZeroBodyWidth(t *testing.T) {
+	for _, attrs := range []string{"", `full-width="full-width"`} {
+		html, err := Render(`<mjml><mj-body width="0px"><mj-wrapper ` + attrs + `><mj-section><mj-column><mj-text>x</mj-text></mj-column></mj-section></mj-wrapper></mj-body></mjml>`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		body := html[strings.Index(html, "<body"):]
+		if strings.Contains(body, "600") {
+			t.Errorf("<mj-wrapper %s>: the body still holds the default 600px width", attrs)
+		}
+		if want := `style="width:0px;" width="0"`; !strings.Contains(body, want) {
+			t.Errorf("<mj-wrapper %s>: the Outlook table lacks %s", attrs, want)
+		}
+	}
+}
