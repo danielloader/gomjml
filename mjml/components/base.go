@@ -59,7 +59,7 @@ type BaseComponent struct {
 	Attrs             map[string]string
 	classNames        []string            // Split mj-class attribute values
 	classAttrs        map[string]string   // Merged attributes from mj-class definitions
-	ContainerWidth    int                 // Container width in pixels (0 means use default)
+	ContainerWidth    int                 // Container width in pixels, once containerWidthSet
 	containerWidthSet bool                // MJML keeps a 0px width as a width, so 0 cannot mean unset
 	Siblings          int                 // Total siblings count
 	RawSiblings       int                 // Raw siblings count (for width calculations)
@@ -301,7 +301,8 @@ func (bc *BaseComponent) SetContainerWidth(widthPx int) {
 	bc.containerWidthSet = true
 }
 
-// GetContainerWidth returns the container width in pixels (0 means use default body width)
+// GetContainerWidth returns the container width in pixels, 0 when none was set
+// (GetEffectiveWidth falls back to the body width instead)
 // AIDEV-NOTE: width-flow-interface; used by child components to calculate their effective rendering width
 func (bc *BaseComponent) GetContainerWidth() int {
 	return bc.ContainerWidth
@@ -344,10 +345,7 @@ func (bc *BaseComponent) GetEffectiveWidth() int {
 
 // GetEffectiveWidthString returns the effective width as a string with px units
 func (bc *BaseComponent) GetEffectiveWidthString() string {
-	if bc.ContainerWidth > 0 {
-		return getPixelWidthString(bc.ContainerWidth)
-	}
-	return GetDefaultBodyWidth()
+	return getPixelWidthString(bc.GetEffectiveWidth())
 }
 
 // getPixelWidthString returns pixel width string, using cached values for common widths to avoid allocations
