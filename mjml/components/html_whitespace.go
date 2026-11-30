@@ -124,12 +124,16 @@ func splitHTMLFragment(s string) []fragmentPart {
 		}
 		flush(i)
 		if closing {
-			parts = append(parts, fragmentPart{kind: partEndTag, name: name, s: s[i:end]})
+			tag := s[i:end]
+			if len(tag) != len(name)+3 {
+				tag = "</" + name + ">" // the minifier drops the rest
+			}
+			parts = append(parts, fragmentPart{kind: partEndTag, name: name, s: tag})
 			i, text = end, end
 			continue
 		}
 		_, void := minifierVoidTags[strings.ToLower(name)]
-		parts = append(parts, fragmentPart{kind: partStartTag, name: name, s: s[i:end], unary: void || selfClosing})
+		parts = append(parts, fragmentPart{kind: partStartTag, name: name, s: collapseTagWhitespace(s[i:end]), unary: void || selfClosing})
 		i, text = end, end
 		if (strings.EqualFold(name, "script") || strings.EqualFold(name, "style")) && !selfClosing {
 			closeAt := indexFold(s[i:], "</"+name)
@@ -209,6 +213,48 @@ func htmlTagEnd(s string, i int) (end int, selfClosing bool) {
 		}
 	}
 	return -1, false
+}
+
+// collapseTagWhitespace writes the whitespace between the attributes of a
+// start tag as one space and drops it before the closing '>', as the minifier
+// does when it writes the tag back. Quoted values are kept as written.
+func collapseTagWhitespace(tag string) string {
+	if !strings.ContainsAny(tag, "\t\n\r\f") && !strings.Contains(tag, "  ") && !strings.HasSuffix(tag, " >") {
+		return tag
+	}
+	var out strings.Builder
+	out.Grow(len(tag))
+	afterEquals := false
+	for j := 0; j < len(tag); j++ {
+		switch c := tag[j]; c {
+		case '"', '\'':
+			if afterEquals {
+				k := strings.IndexByte(tag[j+1:], c)
+				out.WriteString(tag[j : j+k+2])
+				j += k + 1
+			} else {
+				out.WriteByte(c)
+			}
+			afterEquals = false
+		case ' ', '\t', '\r', '\n', '\f':
+			k := j
+			for k < len(tag) && isTagSpace(tag[k]) {
+				k++
+			}
+			if tag[k] != '>' {
+				out.WriteByte(' ')
+			}
+			j = k - 1
+		default:
+			afterEquals = c == '='
+			out.WriteByte(c)
+		}
+	}
+	return out.String()
+}
+
+func isTagSpace(c byte) bool {
+	return c == ' ' || c == '\t' || c == '\r' || c == '\n' || c == '\f'
 }
 
 func indexFold(s, substr string) int {

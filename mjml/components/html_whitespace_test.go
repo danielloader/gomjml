@@ -13,6 +13,10 @@ func TestCollapseHTMLWhitespace(t *testing.T) {
 		{"inline text", "<a href=\"x\">  link  </a>  text", "<a href=\"x\">link </a>text"},
 		{"comment between blocks", "<p>a</p>\n<!-- c -->\n<p>b</p>", "<p>a</p><!-- c --><p>b</p>"},
 		{"unclosed lt is text", "a<b  c", "a<b c"},
+		{"whitespace between attributes", "<span\n  class=\"a\"\n>x</span> <a href=\"x\"   title=\"y\">l</a>", "<span class=\"a\">x</span> <a href=\"x\" title=\"y\">l</a>"},
+		{"whitespace in pre start tag", "<pre class=\"x\"\n  id=\"y\">a\n  b</pre>", "<pre class=\"x\" id=\"y\">a\n  b</pre>"},
+		{"quoted value kept", "<span  title=\"a   b\nc\" data-x='p  q'>x</span>", "<span title=\"a   b\nc\" data-x='p  q'>x</span>"},
+		{"end tag", "<p>a</p\n>", "<p>a</p>"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
